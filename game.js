@@ -11,7 +11,6 @@ import { FISH, fishModel, fishing } from './fish.js';
 import { studio } from './studio.js';
 import { music } from './music.js';
 import { noises } from './sounds.js';
-import { keeper } from './keep.js';
 import { madeInfo, DECOR } from './decor.js';
 import { makeWoods, makeTreetop, makeHome, haloTex } from './world.js';
 const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), KEY = 'whisker-woods-1';
@@ -21,8 +20,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches; U.wind.valu
 const S = { name: '', coat: '#f6c445', fur: 'orange', found: {}, taken: [], hunt: [], coins: 0, chores: [], crown: false, played: false, bag: null, wear: { top: 'sweater', hat: 'none', extra: 'scarf', back: 'none', feet: 'boots', hair: 'bob', hairC: 0, skin: 0, cat: 'none' }, own: [], q: {}, hearts: [], pets: [], buddy: '', day: 1, diary: [], loft: false, intro: false, decor: null, skin: null, made: null, stuff: null, gifts: null, fish: null, bucket: null, freed: 0, castle: 0, extra: null, love: {}, man: 0 };
 try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) for (const k in S) if (k in d && d[k] !== null) S[k] = k === 'wear' ? { ...S.wear, ...d[k] } : d[k]; } catch { }
 S.bag ??= { ...S.found }; let leaving = false, warned = false;
-const save = () => { if (leaving) return; try { localStorage.setItem(KEY, JSON.stringify(S)); warned = false; } catch { if (!warned) { warned = true; toast('This device could not save the game. Ask a grown-up to copy a save code from the Journal.'); } } };
-// Saves once more when the game is closed or put away. Not after loading a code or starting over, which would undo them.
+const save = () => { if (leaving) return; try { localStorage.setItem(KEY, JSON.stringify(S)); warned = false; } catch { if (!warned) { warned = true; toast('This device could not save the game. Its storage may be full, or this may be a Private tab.'); } } };
+// Saves once more when the game is closed or put away. Not after starting over, which would undo it.
 document.addEventListener('visibilitychange', () => { if (document.hidden && S.played) save(); });
 
 /* ---------- things to find ---------- */
@@ -221,7 +220,7 @@ const ICON = {}, fresh = new Set(), SHOTS = {}; let booth;
 const fishIcon = f => SHOTS['fish' + f.id] ??= portrait(fishModel(f), true);
 function portrait(m, wall) { const n = 220; if (!booth) { const s = new THREE.Scene(), l = new THREE.DirectionalLight('#ffe2b4', 3.4); l.position.set(-2, 3, 3); s.add(l, new THREE.HemisphereLight('#dfeefa', '#9a80a8', 2.4)); booth = { s, c: new THREE.PerspectiveCamera(28, 1, .1, 30), rt: new THREE.WebGLRenderTarget(n, n, { colorSpace: THREE.SRGBColorSpace, samples: 4 }), px: new Uint8Array(n * n * 4) }; } const { s, c, rt, px } = booth, hid = []; m.traverse(o => { if (o.isSprite && o.visible) { o.visible = false; hid.push(o); } }); const b = new THREE.Box3().setFromObject(m), o = b.getCenter(V()), q = b.getSize(V()).length(); s.add(m); c.position.set(o.x + (wall ? 0 : q * .35), o.y + q * (wall ? .1 : .75), o.z + q * 2.05); c.lookAt(o); renderer.setClearColor(0, 0); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(s, c); renderer.readRenderTargetPixels(rt, 0, 0, n, n, px); renderer.setRenderTarget(null); s.remove(m); for (const h of hid) h.visible = true; const cv = document.createElement('canvas'); cv.width = cv.height = n; const g = cv.getContext('2d'), im = g.createImageData(n, n); for (let y = 0; y < n; y++) im.data.set(px.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4); g.putImageData(im, 0, 0); return cv.toDataURL(); }
 const icons = () => { for (const f of FINDS) ICON[f.k] = portrait(MODEL[f.k]()); }, icon = (key, f, m) => m?.t === 'draw' ? m.img : SHOTS[key] ??= portrait(f.make(), f.at === 'wall');
-const panel = () => ['map', 'book', 'start', 'talk', 'closet', 'deco', 'craft', 'fish', 'keep'].some(i => !$(i).hidden); let tab = 'kind';
+const panel = () => ['map', 'book', 'start', 'talk', 'closet', 'deco', 'craft', 'fish'].some(i => !$(i).hidden); let tab = 'kind';
 function book(o) { $('book').hidden = !o; if (o) { page(); $('dot').hidden = true; $('shut').focus(); chime([392, 494]); } else fresh.clear(); }
 function page() { for (const b of document.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab); const n = FOREST.filter(f => S.found[f.k]).length;
   if (tab === 'kind') { const L = [...Object.entries(FOLK).map(([id, f]) => ({ id, ...f })), { id: 'home', ...HOMEHEART }, ...Object.entries(FRIENDS).map(([id, f]) => ({ id, ...f, far: 1 }))]; $('ptitle').textContent = 'Kind hearts'; $('psub').textContent = `${S.hearts.length} of 6 lights are back in the Heart Tree.`; $('cards').className = 'kind'; $('cards').innerHTML = L.map(f => { const on = f.far ? S.q[f.id] === 2 : S.hearts.includes(f.id), q = S.q[f.id]; return `<li class="${on ? 'got' : ''}">${HEART}<div><b>${f.n}</b><i>${f.where}</i><p>${on ? `“${f.lesson}”</p><p class="try"><b>Try it for real:</b> ${f.home}` : f.id === 'home' ? JOBS.map(([k, n]) => `<span class="job${S.chores.includes(k) ? ' ok' : ''}">${n}</span>`).join('') : q ? f.wait || 'Looking for: ' + Object.entries(f.need).map(([k, n]) => `${FINDS.find(z => z.k === k).n} ${Math.min(n, S.bag[k] || 0)}/${n}`).join(', ') : 'You have not talked yet. Go and say hello.'}</p></div></li>`; }).join(''); }
@@ -239,7 +238,9 @@ const mark = () => { for (const b of document.querySelectorAll('[data-fur]')) b.
 for (const b of document.querySelectorAll('[data-fur]')) b.onclick = () => { S.fur = b.dataset.fur; dress(); mark(); save(); };
 $('name').value = S.name; $('name').oninput = () => { S.name = $('name').value.trim().slice(0, 14); save(); };
 const TITLE = [-5.1, 1.75, 6.7, -5.4, 1.55, -1]; $('form').onsubmit = e => { e.preventDefault(); $('name').blur(); S.played = true; shot = null; $('start').hidden = true; $('hud').hidden = false; save(); hud(); tuneIn(); chime([523, 659, 784]); if (!S.intro) { S.intro = true; save(); story(INTRO, () => toast('Tap where you want to walk, or drag on the left')); } else toast('Welcome back! Day ' + S.day); };
-keeper(S, KEY, () => { leaving = true; });
+// Asks the browser to hold on to the save. In a Safari tab it can still be cleared after a week without playing; the Home Screen icon keeps its own, lasting save.
+navigator.storage?.persist?.().catch(() => { });
+$('kwarn').hidden = navigator.standalone !== false;
 let sure = false; $('again').onclick = () => { if (!sure) { sure = true; $('again').textContent = 'Tap again to erase everything'; return; } leaving = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); };
 if (Object.keys(S.found).length || S.coins || S.intro) $('again').hidden = false;
 
