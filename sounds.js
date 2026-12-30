@@ -1,0 +1,34 @@
+// Footsteps and animal voices, all made from scratch: a buzzing note shaped by a moving "mouth", like a real throat.
+export function noises(ac, out) {
+  const len = ac.sampleRate, buf = ac.createBuffer(1, len, len), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const R = (a, b) => a + Math.random() * (b - a), glide = (p, t, L, pts) => { p.setValueAtTime(pts[0][1], t); for (const [k, v] of pts.slice(1)) p.linearRampToValueAtTime(v, t + k * L); };
+  const env = (t, L, pts) => { const g = ac.createGain(); glide(g.gain, t, L, pts); g.connect(out); return g; };
+  const hiss = (t, L, type, f, q, pts) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = buf; s.loop = true; b.type = type; b.Q.value = q; Array.isArray(f) ? glide(b.frequency, t, L, f) : b.frequency.setValueAtTime(f, t); s.connect(b).connect(env(t, L, pts)); s.start(t, Math.random() * .8); s.stop(t + L + .02); };
+  // pitch: how high the voice is over time; mouth: two moving resonances, closed "m" to open "ow"
+  const voice = (t, L, pitch, F1, F2, loud, { type = 'sawtooth', wob = 0, rate = 6, purr = 0, body = .25 } = {}) => {
+    const o = ac.createOscillator(), e = env(t, L, loud); o.type = type; glide(o.frequency, t, L, pitch); if (wob) { const l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = rate; g.gain.value = wob; l.connect(g).connect(o.frequency); l.start(t); l.stop(t + L); }
+    let to = e; if (purr) { to = ac.createGain(); to.gain.value = .55; const l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = purr; g.gain.value = .45; l.connect(g).connect(to.gain); to.connect(e); l.start(t); l.stop(t + L); }
+    for (const [F, q, v] of [[F1, 3.5, 1], [F2, 5, .55]]) { const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = 'bandpass'; b.Q.value = q; glide(b.frequency, t, L, F); g.gain.value = v; o.connect(b).connect(g).connect(to); }
+    const lp = ac.createBiquadFilter(), g = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; g.gain.value = body; o.connect(lp).connect(g).connect(to); o.start(t); o.stop(t + L + .02); };
+  const cat = { meow(t, p, v) { const L = R(.55, .8), k = p * R(.95, 1.06); voice(t, L, [[0, k * .82], [.22, k * 1.12], [.5, k * 1.04], [1, k * .7]], [[0, 380], [.25, 900], [.6, 980], [1, 480]], [[0, 1300], [.2, 2500], [.55, 1700], [1, 950]], [[0, 0], [.1, .16 * v], [.35, .3 * v], [.65, .22 * v], [1, 0]], { wob: k * .012 }); },
+    mew(t, p, v) { const L = R(.28, .36), k = p * 1.22; voice(t, L, [[0, k * .9], [.35, k * 1.15], [1, k * .88]], [[0, 500], [.4, 1000], [1, 700]], [[0, 2000], [.4, 2700], [1, 1700]], [[0, 0], [.2, .24 * v], [.6, .17 * v], [1, 0]]); },
+    mrrp(t, p, v) { voice(t, .26, [[0, p * .55], [.6, p * .8], [1, p * 1.15]], [[0, 420], [1, 900]], [[0, 1300], [1, 2300]], [[0, 0], [.15, .22 * v], [.8, .24 * v], [1, 0]], { purr: 30 }); } };
+  const S = {
+    cat: (t, p, v) => { const k = Math.random(); k < .55 ? cat.meow(t, p, v) : k < .8 ? cat.mew(t, p, v) : (cat.mrrp(t, p, v), cat.mew(t + .27, p, v)); },
+    meow: cat.meow, mrrp: cat.mrrp,
+    purr: (t, p, v) => { for (let i = 0; i < 3; i++) for (const [o, L, f, a] of [[0, .62, 230, .3], [.66, .5, 300, .22]]) { const s = t + i * 1.2 + o, n = ac.createBufferSource(), b = ac.createBiquadFilter(), m = ac.createGain(), l = ac.createOscillator(), g = ac.createGain(); n.buffer = buf; n.loop = true; b.type = 'lowpass'; b.frequency.value = f * 1.6; m.gain.value = .5; l.type = 'triangle'; l.frequency.value = 25; g.gain.value = .5; l.connect(g).connect(m.gain); n.connect(b).connect(m).connect(env(s, L, [[0, 0], [.2, a * v], [.8, a * v], [1, 0]])); n.start(s); n.stop(s + L + .02); l.start(s); l.stop(s + L + .02); } },
+    puppy: (t, p, v) => { for (let i = 0, n = Math.random() < .5 ? 1 : 2; i < n; i++) voice(t + i * .2, .14, [[0, 420], [.3, 760], [1, 380]], [[0, 600], [.3, 1050], [1, 600]], [[0, 1400], [.3, 2000], [1, 1200]], [[0, 0], [.12, .3 * v], [.5, .2 * v], [1, 0]]); },
+    bunny: (t, p, v) => { for (let i = 0; i < 4; i++) hiss(t + i * .11, .07, 'bandpass', 1900, 1.2, [[0, 0], [.3, .07 * v], [1, 0]]); voice(t + .48, .1, [[0, 1000], [1, 1350]], [[0, 1000], [1, 1300]], [[0, 2400], [1, 2800]], [[0, 0], [.3, .1 * v], [1, 0]], { type: 'triangle' }); },
+    mouse: (t, p, v) => { for (let i = 0; i < 3; i++) voice(t + i * .12, .08, [[0, 1900], [.5, 2500], [1, 2100]], [[0, 2000], [1, 2300]], [[0, 3800], [1, 4200]], [[0, 0], [.3, .13 * v], [1, 0]], { type: 'triangle' }); },
+    otter: (t, p, v) => { for (let i = 0; i < 3; i++) voice(t + i * .16, .12, [[0, 900], [.6, 1500], [1, 1200]], [[0, 1000], [1, 1500]], [[0, 2400], [1, 3000]], [[0, 0], [.25, .16 * v], [1, 0]], { type: 'triangle' }); },
+    fox: (t, p, v) => { for (let i = 0; i < 2; i++) voice(t + i * .22, .15, [[0, 620], [.4, 980], [1, 640]], [[0, 700], [.4, 1200], [1, 800]], [[0, 1900], [1, 1500]], [[0, 0], [.2, .2 * v], [1, 0]], { type: 'triangle' }); },
+    bear: (t, p, v) => { for (const [o, a, b] of [[0, 135, 120], [.34, 125, 165]]) voice(t + o, .32, [[0, a], [1, b]], [[0, 300], [1, 420]], [[0, 800], [1, 900]], [[0, 0], [.25, .34 * v], [.7, .28 * v], [1, 0]], { type: 'triangle', body: .8 }); },
+    turtle: (t, p, v) => voice(t, .95, [[0, 150], [.4, 175], [1, 125]], [[0, 280], [.4, 480], [1, 300]], [[0, 700], [1, 800]], [[0, 0], [.25, .3 * v], [.7, .24 * v], [1, 0]], { type: 'triangle', wob: 4, rate: 5, body: .8 }),
+    yeti: (t, p, v) => voice(t, 1.1, [[0, 130], [.35, 215], [1, 140]], [[0, 300], [.4, 560], [1, 320]], [[0, 700], [.4, 950], [1, 700]], [[0, 0], [.25, .34 * v], [.6, .28 * v], [1, 0]], { type: 'triangle', wob: 5, rate: 5.5, body: .8 }),
+    gull: (t, p, v) => { for (let i = 0; i < 3; i++) voice(t + i * .3, .24, [[0, 900], [.25, 1300], [1, 850]], [[0, 1100], [1, 1000]], [[0, 2600], [1, 2200]], [[0, 0], [.2, .07 * v], [1, 0]]); } };
+  const step = { grass: (t, v) => { hiss(t, .1, 'bandpass', R(850, 1200), .8, [[0, 0], [.12, .085 * v], [1, 0]]); hiss(t + .035, .09, 'highpass', 3200, .5, [[0, 0], [.3, .016 * v], [1, 0]]); },
+    sand: (t, v) => hiss(t, .16, 'bandpass', R(1500, 1900), .6, [[0, 0], [.25, .06 * v], [1, 0]]),
+    snow: (t, v) => { for (let i = 0; i < 4; i++) hiss(t + i * .028, .05, 'bandpass', R(1300, 2600), 2, [[0, 0], [.2, .1 * v], [1, 0]]); },
+    wood: (t, v) => { v *= .42; voice(t, .09, [[0, R(150, 185)], [1, 95]], [[0, 260], [1, 200]], [[0, 620], [1, 500]], [[0, 0], [.06, .26 * v], [.4, .07 * v], [1, 0]], { type: 'triangle', body: .8 }); hiss(t, .035, 'bandpass', R(900, 1200), 1.2, [[0, 0], [.1, .05 * v], [1, 0]]); } };
+  return { say: (k, pitch = 620, v = 1) => (S[k] || S.cat)(ac.currentTime + .01, pitch, v), step: (k, v = 1) => step[k](ac.currentTime + .005, v), at: (k, t, p = 620, v = 1) => (S[k] || step[k])(t, ...(S[k] ? [p, v] : [v])) };
+}
