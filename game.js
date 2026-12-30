@@ -242,7 +242,7 @@ const TITLE = [-5.1, 1.75, 6.7, -5.4, 1.55, -1]; $('form').onsubmit = e => { e.p
 navigator.storage?.persist?.().catch(() => { });
 $('kwarn').hidden = navigator.standalone !== false;
 let sure = false; $('again').onclick = () => { if (!sure) { sure = true; $('again').textContent = 'Tap again to erase everything'; return; } leaving = true; try { localStorage.removeItem(KEY); } catch { } location.reload(); };
-if (Object.keys(S.found).length || S.coins || S.intro) $('again').hidden = false;
+if (Object.keys(S.found).length || S.coins || S.intro) { $('again').hidden = false; $('go').textContent = 'Continue, Day ' + S.day; }
 
 /* ---------- talking ---------- */
 function say(name, text, opts) { $('tname').textContent = name; $('ttext').textContent = text; $('topts').replaceChildren(...opts.map(([l, f, cls]) => { const b = document.createElement('button'); b.textContent = l; b.className = cls || ''; b.onclick = () => { $('talk').hidden = true; f?.(); if ($('talk').hidden && $('closet').hidden && !FI.on()) shot = null; }; return b; })); $('textra').replaceChildren(); $('talk').hidden = false; me.path = []; $('topts').firstChild?.focus({ preventScroll: true }); }

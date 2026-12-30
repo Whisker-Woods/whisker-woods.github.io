@@ -112,6 +112,6 @@ button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;min-heigh
 <div id="book" hidden><div id="bk" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="bh" role="tablist"><button role="tab" data-tab="kind">Kind hearts</button><button role="tab" data-tab="finds">Forest finds</button><button role="tab" data-tab="sea">Beach treasures</button><button role="tab" data-tab="fish">Fish</button><button role="tab" data-tab="hunt">Golden paw hunt</button><button role="tab" data-tab="diary">Diary</button><button id="shut">Close</button></div><div id="pg"><h2 id="ptitle"></h2><p id="psub"></p><ul id="cards"></ul></div></div></div>
 <script>{const bad=(m)=>{const l=document.getElementById('load');if(!l||window.WW)return;l.textContent='The woods could not be painted on this device.';const d=document.createElement('div');d.style.cssText='font:600 14px/1.4 system-ui,sans-serif;margin-top:14px;max-width:80vw';d.textContent=String(m||'Unknown problem').slice(0,300);l.append(d)};
 addEventListener('error',e=>{if(e.target&&e.target.tagName==='LINK')return;bad(e.message?e.message+' ('+String(e.filename||'').split('/').pop().split('?')[0]+':'+e.lineno+')':'Could not load '+String(e.target&&e.target.src||'a file').split('/').pop().split('?')[0])},true);addEventListener('unhandledrejection',e=>bad(e.reason&&e.reason.message||e.reason))}</script>
-<script type="module" src="game.js?v=2"></script>
+<script type="module" src="game.js?v=3"></script>
 </body>
 </html>
